@@ -29,6 +29,16 @@ const 租约台 = {
     const cls = String(状态 || '').replace(/\s/g, '');
     return `<span class="徽章 ${租约台.安全文本(cls)}">${租约台.安全文本(状态)}</span>`;
   },
+  队列徽章(行) {
+    const 敏感 = Number(行 && 行.敏感) === 1;
+    const 队列 = (行 && (行.队列 || 行.出队口)) || (敏感 ? '隔离' : '普通');
+    const cls = 队列 === '隔离' ? '隔离' : '普通';
+    const 文案 = 队列 === '隔离' ? '敏感·隔离' : '普通';
+    return `<span class="队列徽章 ${cls}">${租约台.安全文本(文案)}</span>`;
+  },
+  队列查询(队列) {
+    return 队列 ? '?队列=' + encodeURIComponent(队列) : '';
+  },
   占用比(已占, 容量) {
     const cap = Number(容量) || 1;
     const used = Number(已占) || 0;

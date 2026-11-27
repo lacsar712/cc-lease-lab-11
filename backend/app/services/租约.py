@@ -4,7 +4,7 @@ import uuid
 from datetime import datetime, timedelta, timezone
 
 from app.db import 连接
-from app.services import 资源, 校验, 说明
+from app.services import 资源, 校验, 说明, 切流
 
 
 def _默认租期分钟() -> int:
@@ -40,9 +40,12 @@ def 申领(body: dict) -> dict:
         iso = lambda dt: dt.strftime("%Y-%m-%dT%H:%M:%SZ")
         生效 = bool(body.get("立即生效", True))
         状态 = "生效中" if 生效 else "待生效"
+        敏感 = bool(body.get("敏感", False))
+        指纹 = 切流.标签指纹(租约号, 敏感)
+        归属队列 = 切流.队列归属(敏感)
         conn.execute(
-            """INSERT INTO 租约(租约号,池键,租户,状态,申领时,生效时,到期时刻,续约次数,更新时)
-               VALUES (?,?,?,?,?,?,?,?,?)""",
+            """INSERT INTO 租约(租约号,池键,租户,状态,申领时,生效时,到期时刻,续约次数,更新时,敏感,标签指纹,队列)
+               VALUES (?,?,?,?,?,?,?,?,?,?,?,?)""",
             (
                 租约号,
                 池键,
@@ -53,9 +56,37 @@ def 申领(body: dict) -> dict:
                 iso(到期),
                 0,
                 iso(现在),
+                int(敏感),
+                指纹,
+                归属队列,
             ),
         )
-        _留痕(conn, "申领租约", 租约号, 池键, 租户)
+        _留痕(conn, "申领租约", 租约号, 池键, f"{租户} 队列={归属队列}")
+        conn.commit()
+        return 说明.租约一条(租约号)
+    except Exception:
+        conn.rollback()
+        raise
+    finally:
+        conn.close()
+
+
+def 打标签(body: dict) -> dict:
+    """人在租约台给租约打/撤敏感标签，重算指纹与队列归属。"""
+    租约号 = 校验.租约号(body.get("租约号"))
+    敏感 = bool(body.get("敏感", False))
+    conn = 连接()
+    try:
+        row = conn.execute("SELECT * FROM 租约 WHERE 租约号=?", (租约号,)).fetchone()
+        if not row:
+            raise ValueError("无此租约")
+        指纹 = 切流.标签指纹(租约号, 敏感)
+        归属队列 = 切流.队列归属(敏感)
+        conn.execute(
+            "UPDATE 租约 SET 敏感=?, 标签指纹=?, 队列=?, 更新时=? WHERE 租约号=?",
+            (int(敏感), 指纹, 归属队列, 校验.此刻(), 租约号),
+        )
+        _留痕(conn, "打敏感标签", 租约号, row["池键"], f"敏感={int(敏感)} 队列={归属队列}")
         conn.commit()
         return 说明.租约一条(租约号)
     except Exception:
@@ -86,9 +117,10 @@ def 激活(租约号: str) -> dict:
         conn.close()
 
 
-def 标记回收(租约号: str) -> dict:
+def 标记回收(租约号: str, conn=None) -> dict:
     租约号 = 校验.租约号(租约号)
-    conn = 连接()
+    自有 = conn is None
+    conn = conn or 连接()
     try:
         row = conn.execute("SELECT * FROM 租约 WHERE 租约号=?", (租约号,)).fetchone()
         if not row:
@@ -100,12 +132,14 @@ def 标记回收(租约号: str) -> dict:
             "UPDATE 租约 SET 状态='已回收', 更新时=? WHERE 租约号=?",
             (校验.此刻(), 租约号),
         )
-        资源.释放一格(池键)
+        资源.释放一格(池键, conn)
         _留痕(conn, "租约已回收", 租约号, 池键)
-        conn.commit()
+        if 自有:
+            conn.commit()
         return 说明.租约一条(租约号)
     finally:
-        conn.close()
+        if 自有:
+            conn.close()
 
 
 def 扫描逾期() -> list:

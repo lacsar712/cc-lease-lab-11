@@ -20,9 +20,23 @@
       <pre class="输出" id="互证详情"></pre>
     </section>
     <section class="卷">
+      <h2>分轨口径（敏感口列表 / 普通口列表 / 互证不得混排）</h2>
+      <div class="分轨">
+        <div class="轨 隔离轨"><h3>隔离口读集合</h3><table><thead><tr><th>租约号</th><th>状态</th><th>标签指纹</th></tr></thead><tbody id="隔离列表"></tbody></table></div>
+        <div class="轨 普通轨"><h3>普通口读集合</h3><table><thead><tr><th>租约号</th><th>状态</th><th>标签指纹</th></tr></thead><tbody id="普通列表"></tbody></table></div>
+      </div>
+    </section>
+    <section class="卷">
+      <h2>混排影子归档（互证只读，不算已隔离）</h2>
+      <table>
+        <thead><tr><th>时刻</th><th>链路</th><th>申请队列</th><th>租约号</th><th>归档标记</th></tr></thead>
+        <tbody id="影子表"></tbody>
+      </table>
+    </section>
+    <section class="卷">
       <h2>历史报告</h2>
       <table>
-        <thead><tr><th>报告号</th><th>时刻</th><th>结论</th><th>对齐</th><th>差异摘要</th></tr></thead>
+        <thead><tr><th>报告号</th><th>时刻</th><th>结论</th><th>隔离口</th><th>普通口</th><th>拒回刷</th><th>影子</th><th>差异摘要</th></tr></thead>
         <tbody id="报告表"></tbody>
       </table>
     </section>

@@ -22,6 +22,7 @@
         <div class="项"><label>租户</label><input id="申领租户" value="team-demo"/></div>
         <div class="项"><label>租期分钟</label><input id="申领分钟" type="number" value="60"/></div>
         <div class="项"><label>立即生效</label><select id="申领立即"><option value="1">是</option><option value="0">否</option></select></div>
+        <div class="项"><label>敏感标签</label><select id="申领敏感"><option value="0">普通</option><option value="1">敏感·隔离</option></select></div>
         <button class="按钮 琥珀" type="button" id="申领钮">申领</button>
       </div>
       <p class="消息" id="申领消息"></p>
@@ -36,10 +37,16 @@
           <option>已续约</option>
           <option>已回收</option>
         </select>
+        <label>队列（读集合）</label>
+        <select id="队列筛">
+          <option value="">全部</option>
+          <option value="隔离">敏感·隔离口</option>
+          <option value="普通">普通口</option>
+        </select>
         <button class="按钮" type="button" id="刷新钮">刷新</button>
       </div>
       <table>
-        <thead><tr><th>租约号</th><th>租户</th><th>池</th><th>状态</th><th>到期</th><th>操作</th></tr></thead>
+        <thead><tr><th>租约号</th><th>租户</th><th>池</th><th>状态</th><th>队列</th><th>到期</th><th>操作</th></tr></thead>
         <tbody id="租约表"></tbody>
       </table>
     </section>

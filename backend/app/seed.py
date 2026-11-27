@@ -33,7 +33,9 @@ CREATE TABLE IF NOT EXISTS 租约 (
   到期时刻 TEXT NOT NULL,
   续约次数 INTEGER NOT NULL DEFAULT 0,
   更新时 TEXT NOT NULL,
-  FOREIGN KEY (池键) REFERENCES 资源池(池键)
+  敏感 INTEGER NOT NULL DEFAULT 0,
+  标签指纹 TEXT NOT NULL DEFAULT '',
+  队列 TEXT NOT NULL DEFAULT '普通'
 );
 CREATE TABLE IF NOT EXISTS 心跳 (
   心跳号 TEXT PRIMARY KEY,
@@ -53,6 +55,10 @@ CREATE TABLE IF NOT EXISTS 回收匣 (
   状态 TEXT NOT NULL DEFAULT '待回收',
   入匣时 TEXT NOT NULL,
   处置时 TEXT NOT NULL DEFAULT '',
+  敏感 INTEGER NOT NULL DEFAULT 0,
+  标签指纹 TEXT NOT NULL DEFAULT '',
+  队列 TEXT NOT NULL DEFAULT '普通',
+  出队口 TEXT NOT NULL DEFAULT '',
   FOREIGN KEY (租约号) REFERENCES 租约(租约号),
   FOREIGN KEY (池键) REFERENCES 资源池(池键)
 );
@@ -65,7 +71,11 @@ CREATE TABLE IF NOT EXISTS 互证报告 (
   生效中数 INTEGER NOT NULL,
   待回收数 INTEGER NOT NULL,
   池已占合计 INTEGER NOT NULL,
-  是否对齐 INTEGER NOT NULL
+  是否对齐 INTEGER NOT NULL,
+  隔离口数 INTEGER NOT NULL DEFAULT 0,
+  普通口数 INTEGER NOT NULL DEFAULT 0,
+  混排拒回刷数 INTEGER NOT NULL DEFAULT 0,
+  混排影子数 INTEGER NOT NULL DEFAULT 0
 );
 CREATE TABLE IF NOT EXISTS 操作留痕 (
   编号 INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -75,7 +85,44 @@ CREATE TABLE IF NOT EXISTS 操作留痕 (
   池键 TEXT NOT NULL DEFAULT '',
   详情 TEXT NOT NULL DEFAULT ''
 );
+CREATE TABLE IF NOT EXISTS 切流账册 (
+  编号 INTEGER PRIMARY KEY AUTOINCREMENT,
+  时刻 TEXT NOT NULL,
+  链路 TEXT NOT NULL,
+  队列 TEXT NOT NULL,
+  出队口 TEXT NOT NULL,
+  租约号 TEXT NOT NULL,
+  结果 TEXT NOT NULL,
+  标签指纹 TEXT NOT NULL DEFAULT '',
+  详情 TEXT NOT NULL DEFAULT ''
+);
+CREATE TABLE IF NOT EXISTS 混排拒回刷 (
+  编号 INTEGER PRIMARY KEY AUTOINCREMENT,
+  时刻 TEXT NOT NULL,
+  链路 TEXT NOT NULL,
+  申请队列 TEXT NOT NULL,
+  租约号 TEXT NOT NULL,
+  裁定 TEXT NOT NULL DEFAULT '混排已拒',
+  标签指纹 TEXT NOT NULL DEFAULT '',
+  详情 TEXT NOT NULL DEFAULT ''
+);
+CREATE TABLE IF NOT EXISTS 混排影子归档 (
+  编号 INTEGER PRIMARY KEY AUTOINCREMENT,
+  时刻 TEXT NOT NULL,
+  链路 TEXT NOT NULL,
+  申请队列 TEXT NOT NULL,
+  租约号 TEXT NOT NULL,
+  归档标记 TEXT NOT NULL DEFAULT '混排影子-只读归档',
+  标签指纹 TEXT NOT NULL DEFAULT ''
+);
 """
+
+# 旧库补列：租约表的染色三列（新库建表已自带）
+_补列 = [
+    ("敏感", "ALTER TABLE 租约 ADD COLUMN 敏感 INTEGER NOT NULL DEFAULT 0"),
+    ("标签指纹", "ALTER TABLE 租约 ADD COLUMN 标签指纹 TEXT NOT NULL DEFAULT ''"),
+    ("队列", "ALTER TABLE 租约 ADD COLUMN 队列 TEXT NOT NULL DEFAULT '普通'"),
+]
 
 
 def 此刻() -> str:
@@ -93,6 +140,28 @@ def 初始化库() -> None:
     conn = 连接()
     try:
         conn.executescript(建表)
+        既有列 = {r["name"] for r in conn.execute("PRAGMA table_info(租约)").fetchall()}
+        for 列名, ddl in _补列:
+            if 列名 not in 既有列:
+                conn.execute(ddl)
+        回收列 = {r["name"] for r in conn.execute("PRAGMA table_info(回收匣)").fetchall()}
+        for 列名, ddl in (
+            ("敏感", "ALTER TABLE 回收匣 ADD COLUMN 敏感 INTEGER NOT NULL DEFAULT 0"),
+            ("标签指纹", "ALTER TABLE 回收匣 ADD COLUMN 标签指纹 TEXT NOT NULL DEFAULT ''"),
+            ("队列", "ALTER TABLE 回收匣 ADD COLUMN 队列 TEXT NOT NULL DEFAULT '普通'"),
+            ("出队口", "ALTER TABLE 回收匣 ADD COLUMN 出队口 TEXT NOT NULL DEFAULT ''"),
+        ):
+            if 列名 not in 回收列:
+                conn.execute(ddl)
+        报告列 = {r["name"] for r in conn.execute("PRAGMA table_info(互证报告)").fetchall()}
+        for 列名, ddl in (
+            ("隔离口数", "ALTER TABLE 互证报告 ADD COLUMN 隔离口数 INTEGER NOT NULL DEFAULT 0"),
+            ("普通口数", "ALTER TABLE 互证报告 ADD COLUMN 普通口数 INTEGER NOT NULL DEFAULT 0"),
+            ("混排拒回刷数", "ALTER TABLE 互证报告 ADD COLUMN 混排拒回刷数 INTEGER NOT NULL DEFAULT 0"),
+            ("混排影子数", "ALTER TABLE 互证报告 ADD COLUMN 混排影子数 INTEGER NOT NULL DEFAULT 0"),
+        ):
+            if 列名 not in 报告列:
+                conn.execute(ddl)
         n = conn.execute("SELECT COUNT(*) FROM 用户").fetchone()[0]
         if n == 0:
             conn.execute(

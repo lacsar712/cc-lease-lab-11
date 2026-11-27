@@ -1,0 +1,21 @@
+{
+  "说明": "敏感混排复现：一路敏感租约、一路普通租约，用于隔离出队与混排拒回刷",
+  "租约": [
+    {
+      "池键": "pool-compute",
+      "租户": "fixture-sensitive",
+      "租期分钟": 60,
+      "立即生效": true,
+      "租约号": "ls-mix-sensitive",
+      "敏感": true
+    },
+    {
+      "池键": "pool-storage",
+      "租户": "fixture-normal",
+      "租期分钟": 60,
+      "立即生效": true,
+      "租约号": "ls-mix-normal",
+      "敏感": false
+    }
+  ]
+}

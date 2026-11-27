@@ -17,12 +17,33 @@
     <header class="页头"><h1>续约心跳</h1><p>对生效租约发送心跳，成功则延长到期并计入续约次数。</p></header>
     <section class="卷">
       <div class="表单行">
-        <div class="项"><label>租约号</label><select id="心跳租约"></select></div>
+        <div class="项"><label>出队口（按标签隔离）</label>
+          <select id="出队口">
+            <option value="隔离">敏感·隔离口</option>
+            <option value="普通" selected>普通口</option>
+          </select>
+        </div>
+        <div class="项"><label>租约号（仅列本口）</label><select id="心跳租约"></select></div>
         <div class="项"><label>延长分钟</label><input id="延长分" type="number" value="30"/></div>
-        <button class="按钮 琥珀" type="button" id="心跳钮">发送心跳</button>
+        <button class="按钮 琥珀" type="button" id="心跳钮">隔离/普通出队心跳</button>
         <button class="按钮 次" type="button" id="失败钮">模拟失败</button>
       </div>
       <p class="消息" id="心跳消息"></p>
+      <p class="说明">敏感租约走隔离口；把敏感租约塞普通口会被拒并写入混排拒回刷，页面不做混排。</p>
+    </section>
+    <section class="卷">
+      <h2>切流账册（按口分列）</h2>
+      <div class="分轨">
+        <div class="轨 隔离轨"><h3>隔离口</h3><table><thead><tr><th>租约号</th><th>时刻</th><th>结果</th></tr></thead><tbody id="隔离账"></tbody></table></div>
+        <div class="轨 普通轨"><h3>普通口</h3><table><thead><tr><th>租约号</th><th>时刻</th><th>结果</th></tr></thead><tbody id="普通账"></tbody></table></div>
+      </div>
+    </section>
+    <section class="卷">
+      <h2>混排拒回刷（只读）</h2>
+      <table>
+        <thead><tr><th>时刻</th><th>链路</th><th>申请队列</th><th>租约号</th><th>裁定</th></tr></thead>
+        <tbody id="拒回刷表"></tbody>
+      </table>
     </section>
     <section class="卷">
       <h2>心跳流水</h2>

@@ -129,8 +129,8 @@ def create_app() -> FastAPI:
             return JSONResponse({"错误": str(e)}, status_code=400)
 
     @app.get("/api/租约")
-    def api_租约列表(状态: str | None = None):
-        return 说明.租约列表(状态)
+    def api_租约列表(状态: str | None = None, 队列: str | None = None):
+        return 说明.租约列表(状态, 队列)
 
     @app.get("/api/租约/{租约号}")
     def api_租约一条(租约号: str):
@@ -144,6 +144,14 @@ def create_app() -> FastAPI:
         body = await request.json()
         try:
             return 租约.申领(body)
+        except ValueError as e:
+            return JSONResponse({"错误": str(e)}, status_code=400)
+
+    @app.post("/api/租约/打标签")
+    async def api_租约打标签(request: Request):
+        body = await request.json()
+        try:
+            return 租约.打标签(body)
         except ValueError as e:
             return JSONResponse({"错误": str(e)}, status_code=400)
 
@@ -173,9 +181,17 @@ def create_app() -> FastAPI:
         ids = body.get("租约号列表") or []
         return 续约.批量心跳([str(x) for x in ids])
 
+    @app.post("/api/心跳/出队")
+    async def api_心跳出队(request: Request):
+        body = await request.json()
+        try:
+            return 续约.出队心跳(body)
+        except ValueError as e:
+            return JSONResponse({"错误": str(e)}, status_code=400)
+
     @app.get("/api/回收")
-    def api_回收():
-        return 说明.回收列表()
+    def api_回收(队列: str | None = None):
+        return 说明.回收列表(队列)
 
     @app.post("/api/回收/入匣")
     async def api_回收入匣(request: Request):
@@ -191,6 +207,14 @@ def create_app() -> FastAPI:
         try:
             return 回收.确认回收(body["回收号"])
         except (KeyError, ValueError) as e:
+            return JSONResponse({"错误": str(e)}, status_code=400)
+
+    @app.post("/api/回收/出队确认")
+    async def api_回收出队确认(request: Request):
+        body = await request.json()
+        try:
+            return 回收.出队确认(body)
+        except ValueError as e:
             return JSONResponse({"错误": str(e)}, status_code=400)
 
     @app.post("/api/回收/作废")
@@ -216,6 +240,19 @@ def create_app() -> FastAPI:
     @app.get("/api/留痕")
     def api_留痕():
         return 说明.留痕列表()
+
+    @app.get("/api/切流账册")
+    def api_切流账册(队列: str | None = None, 链路: str | None = None):
+        return 说明.切流账册列表(队列, 链路)
+
+    @app.get("/api/混排拒回刷")
+    def api_混排拒回刷():
+        return 说明.混排拒回刷列表()
+
+    @app.get("/api/混排影子")
+    def api_混排影子():
+        # 只读归档出口：服务端没有任何写路由指向该集合
+        return 说明.混排影子列表()
 
     @app.get("/api/台账/池")
     def api_台账池(池键: str | None = None):

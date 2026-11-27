@@ -104,6 +104,22 @@ th { color: var(--石板浅); font-weight: 600; }
 .徽章.已回收 { background: #fee2e2; color: #b91c1c; }
 .徽章.待回收 { background: #ffedd5; color: #c2410c; }
 .徽章.已作废 { background: #f1f5f9; color: #64748b; }
+.队列徽章 {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.队列徽章.隔离 { background: #fee2e2; color: #b91c1c; border: 1px solid #fca5a5; }
+.队列徽章.普通 { background: #e0f2fe; color: #075985; border: 1px solid #7dd3fc; }
+.分轨 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.分轨 .轨 { border: 1px solid #cbd5e1; border-radius: 10px; padding: 12px; }
+.分轨 .轨.隔离轨 { border-left: 4px solid var(--险); }
+.分轨 .轨.普通轨 { border-left: 4px solid #0284c7; }
+.分轨 h3 { margin: 0 0 8px; font-size: 0.98rem; }
+@media (max-width: 860px) { .分轨 { grid-template-columns: 1fr; } }
 .按钮 {
   background: var(--石板);
   color: #fff;

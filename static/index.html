@@ -23,9 +23,16 @@
     <section class="卷">
       <h2>近期租约</h2>
       <table>
-        <thead><tr><th>租约号</th><th>池键</th><th>租户</th><th>状态</th><th>到期</th></tr></thead>
+        <thead><tr><th>租约号</th><th>池键</th><th>租户</th><th>状态</th><th>队列</th><th>到期</th></tr></thead>
         <tbody id="租约表"></tbody>
       </table>
+    </section>
+    <section class="卷">
+      <h2>敏感/普通分轨</h2>
+      <div class="分轨">
+        <div class="轨 隔离轨"><h3>隔离口（敏感）</h3><p id="隔离计数" class="说明"></p></div>
+        <div class="轨 普通轨"><h3>普通口</h3><p id="普通计数" class="说明"></p></div>
+      </div>
     </section>
     <section class="卷">
       <h2>快捷互证</h2>

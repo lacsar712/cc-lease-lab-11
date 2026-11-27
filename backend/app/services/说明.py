@@ -67,15 +67,19 @@ def 资源池列表() -> list:
         conn.close()
 
 
-def 租约列表(状态: str | None = None) -> list:
+def 租约列表(状态: str | None = None, 队列: str | None = None) -> list:
     conn = 连接()
     try:
+        sql = "SELECT * FROM 租约 WHERE 1=1"
+        args: list = []
         if 状态:
-            rows = conn.execute(
-                "SELECT * FROM 租约 WHERE 状态=? ORDER BY 更新时 DESC", (状态,)
-            ).fetchall()
-        else:
-            rows = conn.execute("SELECT * FROM 租约 ORDER BY 更新时 DESC").fetchall()
+            sql += " AND 状态=?"
+            args.append(状态)
+        if 队列:
+            sql += " AND 队列=?"
+            args.append(队列)
+        sql += " ORDER BY 更新时 DESC"
+        rows = conn.execute(sql, args).fetchall()
         return [dict(r) for r in rows]
     finally:
         conn.close()
@@ -104,10 +108,56 @@ def 心跳列表(租约号: str | None = None) -> list:
         conn.close()
 
 
-def 回收列表() -> list:
+def 回收列表(队列: str | None = None) -> list:
     conn = 连接()
     try:
-        return [dict(r) for r in conn.execute("SELECT * FROM 回收匣 ORDER BY 入匣时 DESC").fetchall()]
+        if 队列:
+            rows = conn.execute(
+                "SELECT * FROM 回收匣 WHERE 队列=? ORDER BY 入匣时 DESC", (队列,)
+            ).fetchall()
+        else:
+            rows = conn.execute("SELECT * FROM 回收匣 ORDER BY 入匣时 DESC").fetchall()
+        return [dict(r) for r in rows]
+    finally:
+        conn.close()
+
+
+def 切流账册列表(队列: str | None = None, 链路: str | None = None) -> list:
+    conn = 连接()
+    try:
+        sql = "SELECT * FROM 切流账册 WHERE 1=1"
+        args: list = []
+        if 队列:
+            sql += " AND 队列=?"
+            args.append(队列)
+        if 链路:
+            sql += " AND 链路=?"
+            args.append(链路)
+        sql += " ORDER BY 编号 DESC"
+        return [dict(r) for r in conn.execute(sql, args).fetchall()]
+    finally:
+        conn.close()
+
+
+def 混排拒回刷列表() -> list:
+    conn = 连接()
+    try:
+        return [
+            dict(r)
+            for r in conn.execute("SELECT * FROM 混排拒回刷 ORDER BY 编号 DESC").fetchall()
+        ]
+    finally:
+        conn.close()
+
+
+def 混排影子列表() -> list:
+    """只读归档：任何写侧都不得更新或删除这里的行。"""
+    conn = 连接()
+    try:
+        return [
+            dict(r)
+            for r in conn.execute("SELECT * FROM 混排影子归档 ORDER BY 编号 DESC").fetchall()
+        ]
     finally:
         conn.close()
 

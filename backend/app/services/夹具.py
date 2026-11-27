@@ -8,18 +8,19 @@ from app.services import 租约
 
 
 def 列表() -> list:
-    if not 夹具目录.is_dir():
+    根 = 夹具目录()
+    if not 根.is_dir():
         return []
     out = []
-    for p in sorted(夹具目录.glob("*.json")):
+    for p in sorted(根.glob("*.json")):
         out.append({"名称": p.stem, "文件": p.name})
     return out
 
 
 def 读取(name: str) -> dict:
-    路径 = 夹具目录 / f"{name}.json"
+    路径 = 夹具目录() / f"{name}.json"
     if not 路径.is_file():
-        路径 = 夹具目录 / name
+        路径 = 夹具目录() / name
     if not 路径.is_file():
         raise FileNotFoundError(name)
     return json.loads(路径.read_text(encoding="utf-8"))
